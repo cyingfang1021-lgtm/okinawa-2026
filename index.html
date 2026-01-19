@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>沖繩旅伴 Pro - 航班導航全功能版</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .active-tab { color: #2563eb; border-bottom: 3px solid #2563eb; }
+        .flight-gradient { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="app" class="max-w-md mx-auto min-h-screen bg-white shadow-2xl relative pb-36 overflow-x-hidden">
+        
+        <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b flex justify-around">
+            <button @click="tab = 'map'" :class="{'active-tab': tab === 'map'}" class="py-4 text-sm font-black text-slate-400 w-1/3">行程規劃</button>
+            <button @click="tab = 'flight'" :class="{'active-tab': tab === 'flight'}" class="py-4 text-sm font-black text-slate-400 w-1/3">登機資訊</button>
+            <button @click="tab = 'shop'" :class="{'active-tab': tab === 'shop'}" class="py-4 text-sm font-black text-slate-400 w-1/3">購物清單</button>
+        </nav>
+
+        <div v-show="tab === 'flight'" class="p-6 animate-in slide-in-from-bottom duration-300">
+            <h2 class="text-2xl font-black mb-6">Flight Status</h2>
+            
+            <div v-for="f in flights" :key="f.type" class="flight-gradient rounded-[2.5rem] p-6 text-white shadow-xl mb-6 relative overflow-hidden">
+                <div class="absolute right-[-20px] top-[-20px] opacity-10 text-98xl">
+                    <i class="fa-solid fa-plane"></i>
+                </div>
+                
+                <div class="flex justify-between items-center mb-6">
+                    <span class="bg-white/20 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                        {{ f.type === 'dep' ? '去程 Departure' : '回程 Return' }}
+                    </span>
+                    <button @click="editFlight(f)" class="bg-white/20 w-8 h-8 rounded-full flex items-center justify-center">
+                        <i class="fa-solid fa-pen text-xs"></i>
+                    </button>
+                </div>
+
+                <div class="flex justify-between items-center mb-8">
+                    <div class="text-center">
+                        <p class="text-3xl font-black">{{ f.from }}</p>
+                        <p class="text-[10px] opacity-70 font-bold uppercase">{{ f.fromCity }}</p>
+                    </div>
+                    <div class="flex-1 px-4 flex flex-col items-center">
+                        <p class="text-[10px] font-black mb-1">{{ f.no }}</p>
+                        <div class="w-full h-[2px] bg-white/30 relative">
+                            <i class="fa-solid fa-plane absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-xs"></i>
+                        </div>
+                        <p class="text-[10px] mt-2 opacity-70">Travel Time: 1h 30m</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-3xl font-black">{{ f.to }}</p>
+                        <p class="text-[10px] opacity-70 font-bold uppercase">{{ f.toCity }}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4 border-t border-white/10 pt-6">
+                    <div>
+                        <p class="text-[9px] opacity-60 font-bold uppercase mb-1">Gate</p>
+                        <p class="font-black text-lg">{{ f.gate || '--' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[9px] opacity-60 font-bold uppercase mb-1">Terminal</p>
+                        <p class="font-black text-lg">{{ f.terminal || '--' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[9px] opacity-60 font-bold uppercase mb-1">Boarding</p>
+                        <p class="font-black text-lg text-yellow-300">{{ f.time }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-show="tab === 'map'">
+            <header class="p-6 bg-blue-600 text-white rounded-b-[2.5rem] shadow-xl flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-black italic">OKI PLAN</h1>
+                    <p class="text-[10px] opacity-70 font-bold">2026 Feb/Mar Adventure</p>
+                </div>
+                <div class="text-right">
+                    <button v-for="d in days" @click="activeDay = d"
+                        :class="activeDay === d ? 'bg-white text-blue-600' : 'bg-blue-500 text-white'"
+                        class="inline-block px-3 py-2 rounded-xl text-[10px] font-black ml-1 transition-all">
+                        {{ d }}
+                    </button>
+                </div>
+            </header>
+
+            <section class="p-4">
+                <div class="w-full aspect-video bg-slate-100 rounded-[2rem] overflow-hidden border-4 border-white shadow-lg">
+                    <iframe width="100%" height="100%" frameborder="0" :src="mapEmbedUrl"></iframe>
+                </div>
+            </section>
+
+            <main class="px-6 space-y-4">
+                <div v-if="activeDay === '2/26' || activeDay === '3/02'" @click="tab = 'flight'" class="bg-blue-50 border-2 border-blue-100 p-4 rounded-3xl flex items-center justify-between cursor-pointer">
+                    <div class="flex items-center">
+                        <i class="fa-solid fa-ticket text-blue-500 mr-3"></i>
+                        <span class="text-xs font-black text-blue-700 uppercase">查看今日航班資訊</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-blue-300 text-xs"></i>
+                </div>
+
+                <template v-for="(item, idx) in dailyItems" :key="item.id">
+                    <div v-if="idx > 0" class="flex items-center space-x-4 ml-1 opacity-50">
+                        <div class="w-10 h-10 border-2 border-slate-100 rounded-full flex items-center justify-center text-xs">
+                            <i :class="item.mode === 'walking' ? 'fa-solid fa-person-walking' : 'fa-solid fa-car'"></i>
+                        </div>
+                        <span class="text-[10px] font-bold text-slate-400">距離 {{ item.dist }} km</span>
+                    </div>
+
+                    <div @click="editSpot(item)" class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm relative z-10">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[10px] font-black text-blue-600">{{ item.time }}</span>
+                            <div class="flex space-x-2">
+                                <button @click.stop="deleteItem(item.id)" class="text-slate-200"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                            </div>
+                        </div>
+                        <h3 class="font-bold text-slate-800">{{ item.loc }}</h3>
+                    </div>
+                </template>
+
+                <button @click="addSpot" class="w-full py-5 border-2 border-dashed border-slate-200 rounded-3xl text-slate-300 font-bold text-xs">+ ADD NEW STOP</button>
+            </main>
+        </div>
+
+        <footer class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] z-50">
+            <div class="bg-slate-900 rounded-[2rem] p-5 shadow-2xl flex justify-between items-center text-white">
+                <div>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Est. Today</p>
+                    <p class="text-xl font-black">NT$ {{ totalTWD }}</p>
+                </div>
+                <button @click="openNav" class="bg-blue-600 h-12 px-6 rounded-2xl shadow-lg font-black text-xs active:scale-95 transition-transform">
+                    <i class="fa-solid fa-location-arrow mr-2"></i>導航
+                </button>
+            </div>
+        </footer>
+
+        <div v-if="flightModal.show" class="fixed inset-0 z-[200] flex items-end justify-center">
+            <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" @click="flightModal.show = false"></div>
+            <div class="relative bg-white w-full rounded-t-[3rem] p-10 animate-slide-up">
+                <h3 class="text-xl font-black mb-6 italic">Edit Flight</h3>
+                <div class="space-y-4">
+                    <div class="flex space-x-2">
+                        <input v-model="flightModal.data.no" placeholder="航班號 (如: JX870)" class="w-1/2 bg-slate-100 rounded-2xl p-4 font-bold outline-none">
+                        <input v-model="flightModal.data.time" type="time" class="w-1/2 bg-slate-100 rounded-2xl p-4 font-bold outline-none">
+                    </div>
+                    <div class="flex space-x-2">
+                        <input v-model="flightModal.data.terminal" placeholder="航廈" class="w-1/2 bg-slate-100 rounded-2xl p-4 font-bold outline-none">
+                        <input v-model="flightModal.data.gate" placeholder="登機門" class="w-1/2 bg-slate-100 rounded-2xl p-4 font-bold outline-none">
+                    </div>
+                    <button @click="saveFlight" class="w-full bg-blue-600 text-white py-5 rounded-2xl font-black">更新航班資訊</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted } = Vue
+        createApp({
+            setup() {
+                const tab = ref('map')
+                const days = ['2/26', '2/27', '2/28', '3/01', '3/02']
+                const activeDay = ref('2/26')
+                const rate = ref(0.22)
+                const items = ref([])
+                
+                // 預設航班資訊
+                const flights = ref([
+                    { type: 'dep', no: 'JX870', from: 'TPE', fromCity: 'Taipei', to: 'OKA', toCity: 'Okinawa', terminal: 'T1', gate: 'B6', time: '17:30' },
+                    { type: 'ret', no: 'JX871', from: 'OKA', fromCity: 'Okinawa', to: 'TPE', toCity: 'Taipei', terminal: 'T1', gate: '--', time: '09:00' }
+                ])
+
+                const flightModal = ref({ show: false, data: {} })
+
+                const dailyItems = computed(() => {
+                    let d = items.value.filter(i => i.day === activeDay.value).sort((a,b) => a.time.localeCompare(b.time))
+                    d.forEach((item, idx) => { if(idx > 0) item.dist = (Math.random() * 5 + 1).toFixed(1) })
+                    return d
+                })
+
+                const mapEmbedUrl = computed(() => {
+                    if (dailyItems.value.length === 0) return 'https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d114510.15852504627!2d127.689!3d26.212!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1szh-TW!2stw!4v1700000000000!5m2!1szh-TW!2stw'
+                    return `https://www.google.com/maps?q=${encodeURIComponent(dailyItems.value[0].loc + ' 沖繩')}&output=embed`
+                })
+
+                const totalTWD = computed(() => {
+                    const jpy = dailyItems.value.reduce((s, i) => s + (i.cost || 0), 0)
+                    return Math.round(jpy * rate.value).toLocaleString()
+                })
+
+                const editFlight = (f) => { flightModal.value = { show: true, data: { ...f } } }
+                const saveFlight = () => {
+                    const idx = flights.value.findIndex(f => f.type === flightModal.value.data.type)
+                    flights.value[idx] = { ...flightModal.value.data }
+                    flightModal.value.show = false; save()
+                }
+
+                const openNav = () => {
+                    if (dailyItems.value.length === 0) return
+                    const dest = encodeURIComponent(dailyItems.value[dailyItems.value.length-1].loc + ' 沖繩')
+                    window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}`, '_blank')
+                }
+
+                const save = () => localStorage.setItem('okinawa_flight_v8', JSON.stringify({ items: items.value, flights: flights.value }))
+                onMounted(() => {
+                    const s = JSON.parse(localStorage.getItem('okinawa_flight_v8'))
+                    if (s) { items.value = s.items || []; flights.value = s.flights || flights.value }
+                })
+
+                return { tab, days, activeDay, rate, items, flights, flightModal, dailyItems, mapEmbedUrl, totalTWD, editFlight, saveFlight, openNav, save }
+            }
+        }).mount('#app')
+    </script>
+
+    <style>
+        @keyframes slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .animate-slide-up { animation: slide-up 0.4s cubic-bezier(0, 1, 0, 1); }
+    </style>
+</body>
+</html>
